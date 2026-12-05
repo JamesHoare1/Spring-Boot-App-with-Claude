@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/JamesHoare1/Spring-Boot-App-with-Claude/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/JamesHoare1/Spring-Boot-App-with-Claude/actions/workflows/ci.yml)
 
-Spring Boot 4.2 · Kotlin 2.4 (JVM 27) · PostgreSQL 18 (Docker Compose) · Flyway · JPA
+Spring Boot 4.2 · Java 27 · PostgreSQL 18 (Docker Compose) · Flyway · JPA
 
 ## Prerequisites (macOS)
 
