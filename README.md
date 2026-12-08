@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/JamesHoare1/Spring-Boot-App-with-Claude/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/JamesHoare1/Spring-Boot-App-with-Claude/actions/workflows/ci.yml)
 
-Spring Boot 4.2 · Java 27 · PostgreSQL 18 (Docker Compose) · Flyway · JPA
+Spring Boot 4.2 · Java 27 · PostgreSQL 19 (Docker Compose) · Flyway · JPA
 
 ## Prerequisites (macOS)
 
@@ -39,7 +39,7 @@ curl -X DELETE localhost:8080/api/products/1
 ## Test
 
 ```sh
-./mvnw verify               # integration tests against a Testcontainers Postgres 18
+./mvnw verify               # integration tests against a Testcontainers Postgres 19
 ```
 
 ## API

@@ -12,7 +12,7 @@ Never use milestones, release candidates or snapshots.
 |-------------|-----------------|-----------------|---------------------------------------------------------------------|
 | Java        | Latest GA JDK   | 27              | `java.version` in `pom.xml`, `java-version` in `.github/workflows/ci.yml` |
 | Spring Boot | Latest GA       | 4.2.0           | `spring-boot-starter-parent` version in `pom.xml`                   |
-| PostgreSQL  | Latest major    | 18              | `compose.yaml` image, `TestcontainersConfiguration` image           |
+| PostgreSQL  | Latest major    | 19              | `compose.yaml` image, `TestcontainersConfiguration` image           |
 | Playwright  | Latest          | 1.65.2          | `playwright.version` in `pom.xml`                                   |
 
 When upgrading one of these, update **every** place listed for it so local runs, tests and CI

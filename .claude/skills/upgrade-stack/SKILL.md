@@ -41,7 +41,7 @@ git switch -c upgrade-stack/$(date +%F)
 | Spring Boot | `pom.xml` `spring-boot-starter-parent` `<version>` |
 | PostgreSQL | `compose.yaml` image, `src/test/java/com/example/demo/TestcontainersConfiguration.java` image |
 | Playwright | `pom.xml` `<playwright.version>` |
-| All | `CLAUDE.md` "Currently" column, `README.md` stack line |
+| All | `CLAUDE.md` "Currently" column, every version mention in `README.md` (stack line, test command) |
 
 Let the Spring Boot parent manage other dependency versions (Flyway, Testcontainers,
 the PostgreSQL driver); don't pin them to chase a release.
@@ -56,9 +56,17 @@ export TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock
 python3 .claude/skills/upgrade-stack/scripts/check-versions.py   # must now exit 0
 ```
 
-Tests run against the Testcontainers image, so they cover the new PostgreSQL. Also grep
-the build output for `newer than this version of Flyway` or Hibernate dialect warnings:
-they mean a supporting library lags the new database.
+Tests run against the Testcontainers image, so they cover the new PostgreSQL. Also check
+the build output for support warnings from libraries that lag the new database:
+
+```sh
+./mvnw -B clean verify 2>&1 | tee build.log
+grep -iE "newer than the version Flyway|not (yet )?supported|dialect" build.log
+```
+
+A warning with tests passing (e.g. Flyway's "Using PostgreSQL N which is newer than the
+version Flyway has been verified with") is not a blocker: commit, and name the warning in
+the commit message and your report. An error or failing test is a blocker.
 
 If verify fails, fix the cause or revert that one component and report it. Never commit a
 partial upgrade where locations disagree.
