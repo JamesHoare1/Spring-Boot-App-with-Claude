@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Report current vs latest stable versions of Java, Spring Boot, PostgreSQL and Playwright.
+"""Report current vs latest stable versions of Java, Micronaut, PostgreSQL and Playwright.
 
 Reads every place each version is set in the repo, flags places that disagree,
 and looks up the latest stable release from the registry the project uses:
   Java        -> Adoptium (Temurin, the JDK CI installs)
-  Spring Boot -> Maven Central, spring-boot-starter-parent
+  Micronaut   -> Maven Central, io.micronaut.platform:micronaut-parent
   Playwright  -> Maven Central, com.microsoft.playwright:playwright
   PostgreSQL  -> Docker Hub, library/postgres major tags
 
@@ -70,11 +70,12 @@ def postgres_latest():
 
 COMPONENTS = {
     "Java": (java_latest, {
-        "pom.xml <java.version>": ("pom.xml", r"<java\.version>([^<]+)</java\.version>"),
+        "pom.xml <jdk.version>": ("pom.xml", r"<jdk\.version>([^<]+)</jdk\.version>"),
+        "pom.xml <release.version>": ("pom.xml", r"<release\.version>([^<]+)</release\.version>"),
         "ci.yml java-version": (".github/workflows/ci.yml", r"java-version:\s*'?(\d+)'?"),
     }),
-    "Spring Boot": (lambda: maven_latest("org.springframework.boot", "spring-boot-starter-parent"), {
-        "pom.xml parent": ("pom.xml", r"<artifactId>spring-boot-starter-parent</artifactId>\s*<version>([^<]+)</version>"),
+    "Micronaut": (lambda: maven_latest("io.micronaut.platform", "micronaut-parent"), {
+        "pom.xml parent": ("pom.xml", r"<artifactId>micronaut-parent</artifactId>\s*<version>([^<]+)</version>"),
     }),
     "PostgreSQL": (postgres_latest, {
         "compose.yaml image": ("compose.yaml", r"postgres:(\d+)"),

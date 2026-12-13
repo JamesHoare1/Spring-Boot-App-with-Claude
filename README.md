@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/JamesHoare1/Spring-Boot-App-with-Claude/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/JamesHoare1/Spring-Boot-App-with-Claude/actions/workflows/ci.yml)
 
-Spring Boot 4.2 · Java 27 · PostgreSQL 19 (Docker Compose) · Flyway · JPA
+Micronaut 5.2 · Java 27 · PostgreSQL 19 (Docker Compose) · Flyway · JPA
 
 ## Prerequisites (macOS)
 
@@ -23,7 +23,8 @@ export TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock
 ## Run
 
 ```sh
-./mvnw spring-boot:run      # starts Postgres from compose.yaml automatically
+docker compose up -d        # start Postgres
+./mvnw mn:run               # start the app on :8080
 ```
 
 ```sh
@@ -47,7 +48,7 @@ curl -X DELETE localhost:8080/api/products/1
 | Method | Path                 | Result                    |
 |--------|----------------------|---------------------------|
 | GET    | /api/products        | 200, list                 |
-| GET    | /api/products/{id}   | 200, or 404 ProblemDetail |
+| GET    | /api/products/{id}   | 200, or 404 problem+json   |
 | POST   | /api/products        | 201 + Location, or 400    |
 | PUT    | /api/products/{id}   | 200, 400 or 404           |
 | DELETE | /api/products/{id}   | 204 or 404                |

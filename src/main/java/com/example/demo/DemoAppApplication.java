@@ -1,13 +1,10 @@
 package com.example.demo;
 
-import org.springframework.boot.SpringApplication;
-import org.springframework.boot.autoconfigure.SpringBootApplication;
+import io.micronaut.runtime.Micronaut;
 
-@SpringBootApplication
 public class DemoAppApplication {
 
-	public static void main(String[] args) {
-		SpringApplication.run(DemoAppApplication.class, args);
-	}
-
+    public static void main(String[] args) {
+        Micronaut.run(DemoAppApplication.class, args);
+    }
 }

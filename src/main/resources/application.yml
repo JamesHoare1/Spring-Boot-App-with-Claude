@@ -1,0 +1,33 @@
+micronaut:
+  application:
+    name: demo-app
+
+# Local defaults match compose.yaml; override with DATASOURCE_URL etc. in other environments
+datasources:
+  default:
+    url: ${DATASOURCE_URL:`jdbc:postgresql://localhost:5432/demo`}
+    username: ${DATASOURCE_USERNAME:demo}
+    password: ${DATASOURCE_PASSWORD:demo}
+    driver-class-name: org.postgresql.Driver
+    dialect: POSTGRES
+
+jpa:
+  default:
+    entity-scan:
+      packages: com.example.demo.product
+    properties:
+      hibernate:
+        hbm2ddl:
+          auto: validate
+
+flyway:
+  datasources:
+    default:
+      enabled: true
+
+endpoints:
+  all:
+    path: /actuator
+  health:
+    enabled: true
+    sensitive: false

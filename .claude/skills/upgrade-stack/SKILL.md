@@ -1,11 +1,11 @@
 ---
 name: upgrade-stack
-description: Use when upgrading, updating or bumping Java, the JDK, Spring Boot, PostgreSQL, Postgres or Playwright in demo-app, when asked whether the project is on the latest versions, or when a new release of any of them is out. Covers checking versions, every file that sets them, verification and committing.
+description: Use when upgrading, updating or bumping Java, the JDK, Micronaut, PostgreSQL, Postgres or Playwright in demo-app, when asked whether the project is on the latest versions, or when a new release of any of them is out. Covers checking versions, every file that sets them, verification and committing.
 ---
 
 # Upgrade the stack
 
-CLAUDE.md requires the latest stable (GA) Java, Spring Boot, PostgreSQL and Playwright.
+CLAUDE.md requires the latest stable (GA) Java, Micronaut, PostgreSQL and Playwright.
 An upgrade is only done when **every** place that sets a version agrees, `./mvnw verify`
 passes, and the docs show the new versions.
 
@@ -25,8 +25,8 @@ Exit 2 means a registry lookup failed: report it and don't guess a version.
 
 | Change | Why |
 |---|---|
-| Spring Boot **major** (e.g. 4.x → 5.x) | Breaking changes; needs its migration guide. Minor and patch go ahead. |
-| A Java version above what Spring Boot's release notes support | The app may build but fail at runtime. |
+| Micronaut **major** (e.g. 5.x → 6.x) | Breaking changes; needs its migration guide. Minor and patch go ahead. |
+| A Java version above what Micronaut's release notes support | The app may build but fail at runtime. |
 | Local JDK older than the new Java target | `brew upgrade openjdk` changes the user's machine; ask first. Check with `$JAVA_HOME/bin/java -version`. |
 
 ## 3. Branch, then update every location
@@ -37,14 +37,14 @@ git switch -c upgrade-stack/$(date +%F)
 
 | Component | Files to change |
 |---|---|
-| Java | `pom.xml` `<java.version>`, `.github/workflows/ci.yml` `java-version` |
-| Spring Boot | `pom.xml` `spring-boot-starter-parent` `<version>` |
+| Java | `pom.xml` `<jdk.version>` and `<release.version>`, `.github/workflows/ci.yml` `java-version` |
+| Micronaut | `pom.xml` `micronaut-parent` `<version>` |
 | PostgreSQL | `compose.yaml` image, `src/test/java/com/example/demo/TestcontainersConfiguration.java` image |
 | Playwright | `pom.xml` `<playwright.version>` |
 | All | `CLAUDE.md` "Currently" column, every version mention in `README.md` (stack line, test command) |
 
-Let the Spring Boot parent manage other dependency versions (Flyway, Testcontainers,
-the PostgreSQL driver); don't pin them to chase a release.
+Let the Micronaut parent (platform BOM) manage other dependency versions (Flyway, Hibernate,
+Testcontainers, the PostgreSQL driver); don't pin them to chase a release.
 
 ## 4. Verify
 
@@ -74,11 +74,17 @@ partial upgrade where locations disagree.
 ## 5. PostgreSQL major upgrade: the local database
 
 `compose.yaml` mounts the `pgdata` volume at `/var/lib/postgresql`. From PostgreSQL 18 the
-image keeps data in a per-major subfolder (`/var/lib/postgresql/<major>/docker`), so a new
-major **starts with an empty local database**; the old data stays in the old folder.
-Tell the user this. Don't delete the volume or its old data. If they want the data
-carried over, dump it from the old version and restore it into the new one (`pg_dump` /
-`psql`), with their go-ahead.
+image keeps data in a per-major subfolder (`/var/lib/postgresql/<major>/docker`). When the
+new major's image finds the old major's folder there, it **refuses to start** ("there
+appears to be PostgreSQL data in /var/lib/postgresql/<old>/docker"), so `docker compose up`
+breaks until the volume is dealt with. Tests are unaffected (Testcontainers uses a fresh
+container), so verify alone won't catch this: run `docker compose up -d` and check
+`docker compose ps -a` shows the container running.
+
+Tell the user, and ask which they want; both change their data, so never do either unasked:
+- **Keep the data:** before switching images, `pg_dump` from the old version, then start
+  the new version on a fresh volume and restore with `psql`.
+- **Start fresh:** remove the volume (`docker compose down -v`), which deletes the old data.
 
 ## 6. Commit
 

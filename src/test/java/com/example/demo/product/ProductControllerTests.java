@@ -1,116 +1,134 @@
 package com.example.demo.product;
 
-import static org.hamcrest.Matchers.hasSize;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.example.demo.TestcontainersConfiguration;
-import com.jayway.jsonpath.JsonPath;
+import io.micronaut.core.type.Argument;
+import io.micronaut.http.HttpRequest;
+import io.micronaut.http.HttpResponse;
+import io.micronaut.http.HttpStatus;
+import io.micronaut.http.MediaType;
+import io.micronaut.http.client.BlockingHttpClient;
+import io.micronaut.http.client.HttpClient;
+import io.micronaut.http.client.annotation.Client;
+import io.micronaut.http.client.exceptions.HttpClientResponseException;
+import io.micronaut.test.extensions.junit5.annotation.MicronautTest;
+import jakarta.inject.Inject;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Import;
-import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.MockMvc;
+import org.junit.jupiter.api.TestInstance;
 
-@SpringBootTest
-@AutoConfigureMockMvc
-@Import(TestcontainersConfiguration.class)
-class ProductControllerTests {
+// transactional = false: requests run on server threads and must see committed data
+@MicronautTest(transactional = false)
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class ProductControllerTests implements TestcontainersConfiguration {
 
-    @Autowired
-    MockMvc mvc;
+    static final Argument<Map<String, Object>> JSON = Argument.mapOf(String.class, Object.class);
 
-    @Autowired
+    @Inject
+    @Client("/")
+    HttpClient httpClient;
+
+    @Inject
     ProductRepository repository;
+
+    BlockingHttpClient client;
 
     @BeforeEach
     void clean() {
+        client = httpClient.toBlocking();
         repository.deleteAll();
     }
 
-    private long create(String name, String price) throws Exception {
-        String body = mvc.perform(post("/api/products")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"name":"%s","description":"desc","price":%s}""".formatted(name, price)))
-                .andExpect(status().isCreated())
-                .andReturn().getResponse().getContentAsString();
-        return ((Number) JsonPath.read(body, "$.id")).longValue();
+    private HttpResponse<Map<String, Object>> post(String json) {
+        return client.exchange(HttpRequest.POST("/api/products", json).contentType(MediaType.APPLICATION_JSON), JSON);
+    }
+
+    private long create(String name, String price) {
+        HttpResponse<Map<String, Object>> response = post("""
+                {"name":"%s","description":"desc","price":%s}""".formatted(name, price));
+        assertThat(response.code()).isEqualTo(HttpStatus.CREATED.getCode());
+        return ((Number) response.body().get("id")).longValue();
+    }
+
+    private Map<String, Object> errorBody(HttpClientResponseException e) {
+        return e.getResponse().getBody(JSON).orElseThrow();
     }
 
     @Test
-    void createsProduct() throws Exception {
-        mvc.perform(post("/api/products")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"name":"Pen","description":"Blue ink","price":1.50}"""))
-                .andExpect(status().isCreated())
-                .andExpect(header().exists("Location"))
-                .andExpect(jsonPath("$.id").isNumber())
-                .andExpect(jsonPath("$.name").value("Pen"))
-                .andExpect(jsonPath("$.price").value(1.50))
-                .andExpect(jsonPath("$.createdAt").exists());
+    void createsProduct() {
+        HttpResponse<Map<String, Object>> response = post("""
+                {"name":"Pen","description":"Blue ink","price":1.50}""");
+
+        assertThat(response.code()).isEqualTo(HttpStatus.CREATED.getCode());
+        assertThat(response.header("Location")).isNotNull();
+        Map<String, Object> body = response.body();
+        assertThat(body.get("id")).isInstanceOf(Number.class);
+        assertThat(body).containsEntry("name", "Pen");
+        assertThat(((Number) body.get("price")).doubleValue()).isEqualTo(1.50);
+        assertThat(body).containsKey("createdAt");
     }
 
     @Test
-    void getsAndListsProducts() throws Exception {
+    void getsAndListsProducts() {
         long id = create("Pen", "1.50");
         create("Pad", "3.00");
 
-        mvc.perform(get("/api/products/{id}", id))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value("Pen"));
-
-        mvc.perform(get("/api/products"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(2)));
+        assertThat(client.retrieve(HttpRequest.GET("/api/products/" + id), JSON)).containsEntry("name", "Pen");
+        assertThat(client.retrieve(HttpRequest.GET("/api/products"), Argument.listOf(JSON))).hasSize(2);
     }
 
     @Test
-    void updatesProduct() throws Exception {
+    void returnsNullDescriptionAsNull() {
+        HttpResponse<Map<String, Object>> response = post("""
+                {"name":"Pen","price":1.50}""");
+
+        assertThat(response.body()).containsEntry("description", null);
+    }
+
+    @Test
+    void updatesProduct() {
         long id = create("Pen", "1.50");
 
-        mvc.perform(put("/api/products/{id}", id)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"name":"Gel Pen","description":"Black","price":2.25}"""))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value("Gel Pen"))
-                .andExpect(jsonPath("$.price").value(2.25));
+        HttpResponse<Map<String, Object>> response = client.exchange(HttpRequest.PUT("/api/products/" + id, """
+                {"name":"Gel Pen","description":"Black","price":2.25}""").contentType(MediaType.APPLICATION_JSON), JSON);
+
+        assertThat(response.code()).isEqualTo(HttpStatus.OK.getCode());
+        assertThat(response.body()).containsEntry("name", "Gel Pen");
+        assertThat(((Number) response.body().get("price")).doubleValue()).isEqualTo(2.25);
     }
 
     @Test
-    void deletesProduct() throws Exception {
+    void deletesProduct() {
         long id = create("Pen", "1.50");
 
-        mvc.perform(delete("/api/products/{id}", id)).andExpect(status().isNoContent());
-        mvc.perform(get("/api/products/{id}", id)).andExpect(status().isNotFound());
+        assertThat(client.exchange(HttpRequest.DELETE("/api/products/" + id)).code()).isEqualTo(HttpStatus.NO_CONTENT.getCode());
+        HttpClientResponseException e = assertThrows(HttpClientResponseException.class,
+                () -> client.exchange(HttpRequest.GET("/api/products/" + id)));
+        assertThat(e.getStatus().getCode()).isEqualTo(HttpStatus.NOT_FOUND.getCode());
     }
 
     @Test
-    void returns404ProblemForMissingProduct() throws Exception {
-        mvc.perform(get("/api/products/{id}", 999_999))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.title").value("Product not found"))
-                .andExpect(jsonPath("$.status").value(404));
+    void returns404ProblemForMissingProduct() {
+        HttpClientResponseException e = assertThrows(HttpClientResponseException.class,
+                () -> client.exchange(HttpRequest.GET("/api/products/999999"), JSON));
+
+        assertThat(e.getStatus().getCode()).isEqualTo(HttpStatus.NOT_FOUND.getCode());
+        assertThat(errorBody(e)).containsEntry("title", "Product not found").containsEntry("status", 404);
     }
 
     @Test
-    void returns400ProblemForInvalidRequest() throws Exception {
-        mvc.perform(post("/api/products")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"name":"","price":-1}"""))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errors.name").exists())
-                .andExpect(jsonPath("$.errors.price").exists());
+    void returns400ProblemForInvalidRequest() {
+        HttpClientResponseException e = assertThrows(HttpClientResponseException.class,
+                () -> post("""
+                        {"name":"","price":-1}"""));
+
+        assertThat(e.getStatus().getCode()).isEqualTo(HttpStatus.BAD_REQUEST.getCode());
+        @SuppressWarnings("unchecked")
+        Map<String, Object> errors = (Map<String, Object>) errorBody(e).get("errors");
+        assertThat(errors).containsKeys("name", "price");
     }
 }

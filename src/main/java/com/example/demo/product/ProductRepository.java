@@ -1,6 +1,8 @@
 package com.example.demo.product;
 
-import org.springframework.data.jpa.repository.JpaRepository;
+import io.micronaut.data.annotation.Repository;
+import io.micronaut.data.jpa.repository.JpaRepository;
 
+@Repository
 public interface ProductRepository extends JpaRepository<Product, Long> {
 }

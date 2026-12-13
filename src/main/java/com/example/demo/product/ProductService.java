@@ -1,11 +1,11 @@
 package com.example.demo.product;
 
+import io.micronaut.data.model.Sort;
+import io.micronaut.transaction.annotation.Transactional;
+import jakarta.inject.Singleton;
 import java.util.List;
-import org.springframework.data.domain.Sort;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
-@Service
+@Singleton
 @Transactional(readOnly = true)
 public class ProductService {
 
@@ -16,7 +16,7 @@ public class ProductService {
     }
 
     public List<ProductResponse> findAll() {
-        return repository.findAll(Sort.by("id")).stream().map(ProductResponse::from).toList();
+        return repository.findAll(Sort.of(Sort.Order.asc("id"))).stream().map(ProductResponse::from).toList();
     }
 
     public ProductResponse findById(long id) {
