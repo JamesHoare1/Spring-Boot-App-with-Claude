@@ -41,7 +41,7 @@ git switch -c upgrade-stack/$(date +%F)
 | Micronaut | `pom.xml` `micronaut-parent` `<version>` |
 | PostgreSQL | `compose.yaml` image, `src/test/java/com/example/demo/TestcontainersConfiguration.java` image |
 | Playwright | `pom.xml` `<playwright.version>` |
-| All | `CLAUDE.md` "Currently" column, every version mention in `README.md` (stack line, test command) |
+| All | every version mention in `README.md` (stack line, test command) |
 
 Let the Micronaut parent (platform BOM) manage other dependency versions (Flyway, Hibernate,
 Testcontainers, the PostgreSQL driver); don't pin them to chase a release.
@@ -105,4 +105,4 @@ Don't push or merge unless the user asks.
 | Bumping `compose.yaml` but not `TestcontainersConfiguration` (or the reverse) | Tests and local runs use different databases; nothing fails to warn you |
 | Changing `pom.xml` Java but not `ci.yml` | CI builds with the wrong JDK or fails |
 | Taking a version from a blog post or memory | Use the script's registry lookup; milestones and betas aren't GA |
-| Forgetting CLAUDE.md / README | Docs claim the old version |
+| Forgetting the README | Docs claim the old version |
