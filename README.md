@@ -1,6 +1,6 @@
 # demo-app
 
-[![CI](https://github.com/JamesHoare1/Spring-Boot-App-with-Claude/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/JamesHoare1/Spring-Boot-App-with-Claude/actions/workflows/ci.yml)
+[![CI](https://github.com/JamesHoare1/Micronaut-App-using-Claude-and-Openspec/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/JamesHoare1/Micronaut-App-using-Claude-and-Openspec/actions/workflows/ci.yml)
 
 Micronaut 5.2 · Java 27 · PostgreSQL 19 (Docker Compose) · Flyway · JPA
 
